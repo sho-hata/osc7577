@@ -171,10 +171,11 @@ In these setups the shell starts normally and does not resume:
 - `.zshrc` asks a question with `vared` or `select`, and later replaces `precmd_functions`.
 - A startup file of bash makes `PROMPT_COMMAND` read-only.
 
-Two more differences from a command that the user types:
+More differences from a command that the user types:
 
 - bash runs the files of a login shell, but it is not one itself, so `logout` and `~/.bash_logout` do not work in it.
 - `/bin/sh` starts the program for every shell except bash. If it is dash, as on Debian and Ubuntu, the program does not get variables whose names are not identifiers, such as `my.var`.
+- With `First`, bash and ksh, and `sh` if it is one of them, start the program with SIGTTIN and SIGTTOU ignored, and bash with SIGTSTP ignored too. Their own `exec` does this.
 
 `LoadRecords` leaves out records of another user, and fails with `ErrInsecure` when the owner or the mode of the file or its directory lets other users read, change or replace the file. `SaveRecords` removes an access control list that the file inherits on macOS. Neither looks at the access control list of the directory, and on Windows neither checks anything, so keep the file inside the user's profile there.
 

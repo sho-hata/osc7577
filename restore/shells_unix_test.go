@@ -404,6 +404,28 @@ func TestExportedCdFunction(t *testing.T) {
 	})
 }
 
+// In these locales bash can join a byte of an argument with what follows it.
+// macOS has them all. A system without them passes.
+func TestLegacyLocale(t *testing.T) {
+	argv := append([]string{"prog", "日", "ü", ""}, hostile[1:]...)
+	eachShell(t, func(t *testing.T, d dialect) {
+		for _, env := range []string{"LC_ALL=ja_JP.eucJP", "LANG=ko_KR.eucKR"} {
+			s := resume(t, d, osc7577.Record{Argv: argv, First: d.dump == ""}, map[string]string{d.startup: d.setup}, env)
+			r := s.started()
+			checkReport(t, r, argv)
+			for _, name := range []string{"LC_ALL", "LANG"} {
+				want := slices.DeleteFunc(slices.Clone(s.cmd.Env), func(kv string) bool { return !strings.HasPrefix(kv, name+"=") })
+				if len(want) == 0 {
+					want = []string{name + "="}
+				}
+				if got := name + "=" + r.getenv(name); got != want[len(want)-1] {
+					t.Errorf("the program has %s, want %s", got, want[len(want)-1])
+				}
+			}
+		}
+	})
+}
+
 // A command typed at the prompt is the reference for what the program gets.
 func TestJobEnvironmentMatchesTypedCommand(t *testing.T) {
 	eachJobShell(t, func(t *testing.T, d dialect) {
