@@ -1,0 +1,54 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      # The restore tests skip a shell that is not installed.
+      - name: install shells
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update && sudo apt-get install -y zsh fish ksh
+            # The runner image lets everyone write here, and zsh would ask
+            # about that at each start.
+            sudo chmod -R go-w /usr/share/zsh
+          else
+            brew install fish
+          fi
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  # Process lookup and file checks have per-OS files; check the ones no runner
+  # above compiles.
+  cross-vet:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows/amd64, linux/386, freebsd/amd64]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: go vet ${{ matrix.target }}
+        run: |
+          GOOS=${TARGET%/*} GOARCH=${TARGET#*/} go vet ./...
+        env:
+          TARGET: ${{ matrix.target }}
