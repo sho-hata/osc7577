@@ -21,10 +21,13 @@ jobs:
         with:
           go-version-file: go.mod
       # The restore tests skip a shell that is not installed.
-      - name: install shells
+      - name: install shells and locales
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            sudo apt-get update && sudo apt-get install -y zsh fish ksh
+            sudo apt-get update && sudo apt-get install -y zsh fish ksh locales
+            # TestLegacyLocale proves nothing without these.
+            sudo localedef -i ja_JP -f EUC-JP ja_JP.eucJP
+            sudo localedef -i ko_KR -f EUC-KR ko_KR.eucKR
             # The runner image lets everyone write here, and zsh would ask
             # about that at each start.
             sudo chmod -R go-w /usr/share/zsh
