@@ -405,16 +405,18 @@ func TestExportedCdFunction(t *testing.T) {
 }
 
 // In these locales bash can join a byte of an argument with what follows it.
-// macOS has them all. A system without them passes.
+// macOS has them all. A system without them passes. The startup file sets them,
+// because /etc/profile of Ubuntu replaces a locale that is not installed.
 func TestLegacyLocale(t *testing.T) {
 	argv := append([]string{"prog", "日", "ü", ""}, hostile[1:]...)
 	eachShell(t, func(t *testing.T, d dialect) {
 		for _, env := range []string{"LC_ALL=ja_JP.eucJP", "LANG=ko_KR.eucKR"} {
-			s := resume(t, d, osc7577.Record{Argv: argv, First: d.dump == ""}, map[string]string{d.startup: d.setup}, env)
+			startup := map[string]string{d.startup: d.setup + "export " + env + "\n"}
+			s := resume(t, d, osc7577.Record{Argv: argv, First: d.dump == ""}, startup)
 			r := s.started()
 			checkReport(t, r, argv)
 			for _, name := range []string{"LC_ALL", "LANG"} {
-				want := slices.DeleteFunc(slices.Clone(s.cmd.Env), func(kv string) bool { return !strings.HasPrefix(kv, name+"=") })
+				want := slices.DeleteFunc(append(slices.Clone(s.cmd.Env), env), func(kv string) bool { return !strings.HasPrefix(kv, name+"=") })
 				if len(want) == 0 {
 					want = []string{name + "="}
 				}
